@@ -251,59 +251,91 @@ def _rings(c, tex, r, front=False):
         c.restore()
 
 
-# ------------------------------------------------------------------ expressive face rig
+# ------------------------------------------------------------------ expressive face rig (2.5D turn, curved brows, smooth blinks, lower-lid squint)
+def _smooth_blink(t, seed, mood):
+    if mood in ("panic", "shout"):
+        return 0.0
+    p = (t + seed * 0.73) % 3.85
+    if p < 0.08:
+        return p / 0.08            # smooth 2-frame close
+    if p < 0.13:
+        return 1.0                 # brief hold
+    if p < 0.21:
+        return 1.0 - (p - 0.13) / 0.08  # smooth 2-frame open
+    return 0.0
+
+
 def _face(c, r, s, t, mood, mouth, look, seed):
     tilt, lift, eh, curve, mw, pscale = MOODS[mood]
-    blink = 1.0 if ((t + seed * 0.73) % 3.9) < 0.13 and mood not in ("panic", "shout") else 0.0
-    ex_off = r * 0.28
+    blink = _smooth_blink(t, seed, mood)
+    # 2.5D head-turn parallax across the spherical face
+    face_dx = look * r * 0.13
+    ex_off = r * 0.275
     ey = -r * (0.18 if s.get("texture") in ("saturn", "blackhole") else 0.08)
-    er_x, er_y = r * 0.19, r * 0.22 * eh * (0.12 if blink else 1.0)
-    gx = look * r * 0.055
-
-    # Subtle blush cheeks for happy / panic
-    if mood in ("happy", "panic", "calm"):
-        c.drawOval(skia.Rect.MakeXYWH(-ex_off - r * 0.16, ey + r * 0.18, r * 0.22, r * 0.11), fill("#FF7D8E", 0.38 if mood != "calm" else 0.18))
-        c.drawOval(skia.Rect.MakeXYWH(ex_off - r * 0.06, ey + r * 0.18, r * 0.22, r * 0.11), fill("#FF7D8E", 0.38 if mood != "calm" else 0.18))
-
-    # Eyes
+    gx = look * r * 0.048
     is_bh = s.get("texture") == "blackhole"
+    lid_clr = s["color"]
+
+    c.save()
+    c.translate(face_dx, 0)
+
+    # Subtle blush cheeks for happy / panic / calm
+    if mood in ("happy", "panic", "calm"):
+        ba = 0.42 if mood == "happy" else 0.34 if mood == "panic" else 0.18
+        c.drawOval(skia.Rect.MakeXYWH(-ex_off - r * 0.16, ey + r * 0.19, r * 0.22, r * 0.11), fill("#FF7D8E", ba))
+        c.drawOval(skia.Rect.MakeXYWH(ex_off - r * 0.06, ey + r * 0.19, r * 0.22, r * 0.11), fill("#FF7D8E", ba))
+
+    # Eyes with 2.5D foreshortening + smooth blinks + lower-lid squint
     for sd in (-1, 1):
-        cx = sd * ex_off + gx * 0.45
+        foreshort = 1.0 - max(0.0, sd * look) * 0.12
+        er_x = r * 0.19 * foreshort
+        er_y = max(r * 0.02, r * 0.22 * eh * (1.0 - 0.88 * blink))
+        cx = sd * ex_off
         eye_fill = "#FFE28A" if is_bh else "#FFFFFF"
-        c.drawOval(skia.Rect.MakeXYWH(cx - er_x, ey - er_y, er_x * 2, er_y * 2), fill(eye_fill))
-        c.drawOval(skia.Rect.MakeXYWH(cx - er_x, ey - er_y, er_x * 2, er_y * 2), line("#FF6600" if is_bh else INK, max(4, r * 0.055)))
-        if not blink:
-            pr = r * 0.095 * pscale
+        oval = skia.Rect.MakeXYWH(cx - er_x, ey - er_y, er_x * 2, er_y * 2)
+        c.drawOval(oval, fill(eye_fill))
+        if blink < 0.72:
+            ep = skia.Path()
+            ep.addOval(oval)
+            c.save()
+            c.clipPath(ep, True)
+            pr = r * 0.095 * pscale * (0.94 + 0.06 * math.sin(t * 5.0 + seed))
             px = cx + gx
-            py = ey + (r * 0.02 if mood == "smug" else 0)
+            py = ey + (r * 0.025 if mood == "smug" else 0.0)
             c.drawCircle(px, py, pr, fill(INK))
             c.drawCircle(px - pr * 0.32, py - pr * 0.34, pr * 0.36, fill("#FFFFFF"))
-            if mood == "smug":
-                # Heavy upper eyelid cleanly clipped inside the eye oval
-                ey_clip = skia.Path()
-                ey_clip.addOval(skia.Rect.MakeXYWH(cx - er_x, ey - er_y, er_x * 2, er_y * 2))
-                c.save()
-                c.clipPath(ey_clip, True)
-                c.drawRect(skia.Rect.MakeXYWH(cx - er_x - 2, ey - er_y - 2, er_x * 2 + 4, er_y * 0.92), fill(s["color"]))
-                c.restore()
-                c.drawLine(cx - er_x * 0.95, ey - er_y * 0.08, cx + er_x * 0.95, ey - er_y * 0.08, line(INK, max(4, r * 0.055)))
+            # Upper eyelid droop for smug / angry / sad
+            upper_frac = 0.44 if mood == "smug" else 0.18 if mood == "angry" else 0.12 if mood == "sad" else 0.0
+            if upper_frac > 0.0:
+                c.drawRect(skia.Rect.MakeXYWH(cx - er_x - 3, ey - er_y - 3, er_x * 2 + 6, er_y * 2 * upper_frac), fill(lid_clr))
+                ly = ey - er_y + er_y * 2 * upper_frac
+                c.drawLine(cx - er_x, ly, cx + er_x, ly, line(INK, max(4, r * 0.05)))
+            # Lower-lid squint for happy / smug / angry
+            lower_frac = 0.24 if mood == "happy" else 0.16 if mood == "smug" else 0.12 if mood == "angry" else 0.0
+            if lower_frac > 0.0:
+                ly_b = ey + er_y - er_y * 2 * lower_frac
+                c.drawRect(skia.Rect.MakeXYWH(cx - er_x - 3, ly_b, er_x * 2 + 6, er_y * 2 * lower_frac + 4), fill(lid_clr))
+                c.drawArc(skia.Rect.MakeXYWH(cx - er_x, ly_b - er_y * 0.25, er_x * 2, er_y * 0.5), 180, 180, False, line(INK, max(3.5, r * 0.042)))
+            c.restore()
+        c.drawOval(oval, line("#FF6600" if is_bh else INK, max(4, r * 0.055)))
 
-        # Eyebrows
-        by = ey - er_y - r * 0.11 - lift * (r / 120)
-        in_x = cx - sd * er_x * 0.95
-        out_x = cx + sd * er_x * 0.95
+        # Organic curved Bezier eyebrows (dip slightly on blink)
+        by = ey - r * 0.24 * eh - r * 0.10 - lift * (r / 120) + blink * r * 0.08
+        in_x = cx - sd * er_x * 0.96
+        out_x = cx + sd * er_x * 1.00
         in_y = by + tilt * r * 0.18
-        out_y = by - tilt * r * 0.12
-        c.drawLine(in_x, in_y, out_x, out_y, line("#FFB84D" if is_bh else INK, max(6, r * 0.08)))
+        out_y = by - tilt * r * 0.11
+        mid_x = (in_x + out_x) * 0.5
+        mid_y = (in_y + out_y) * 0.5 - (r * 0.075 if mood in ("happy", "panic", "confused") else -r * 0.025 if mood == "angry" else r * 0.03)
+        c.drawPath(path(("M", in_x, in_y), ("Q", mid_x, mid_y, out_x, out_y)),
+                   line("#FFB84D" if is_bh else INK, max(6.5, r * 0.082)))
 
     # Mouth (animated lip-sync)
-    is_bh = s.get("texture") == "blackhole"
     my = r * (0.24 if s.get("texture") == "saturn" else 0.16 if is_bh else 0.34)
     mhw = r * 0.24 * mw
     open_h = max(0.0, mouth) * r * 0.24 + (r * 0.14 if mood == "shout" else r * 0.08 if mood == "panic" else 0.0)
     if open_h > r * 0.04:
         if curve < -0.2:
-            # Worried / panicked open mouth
             mp = path(
                 ("M", -mhw, my + open_h * 0.28),
                 ("Q", 0, my - open_h * 0.95, mhw, my + open_h * 0.28),
@@ -320,9 +352,7 @@ def _face(c, r, s, t, mood, mouth, look, seed):
         c.drawPath(mp, fill("#3A0D1E"))
         c.save()
         c.clipPath(mp, True)
-        # Teeth band
         c.drawRect(skia.Rect.MakeXYWH(-mhw, my - open_h * 0.35, mhw * 2, open_h * 0.42), fill("#FFFFFF"))
-        # Tongue
         c.drawOval(skia.Rect.MakeXYWH(-mhw * 0.58, my + open_h * 0.32, mhw * 1.16, open_h * 0.72), fill("#FF6B81"))
         c.restore()
         c.drawPath(mp, line("#FF8822" if is_bh else INK, max(4, r * 0.055)))
@@ -330,14 +360,16 @@ def _face(c, r, s, t, mood, mouth, look, seed):
         mp = path(("M", -mhw, my), ("Q", 0, my + curve * r * 0.22, mhw, my))
         c.drawPath(mp, line("#FF9E3D" if is_bh else INK, max(5, r * 0.068)))
 
+    c.restore()
+
     # Dramatic expression extras
     if mood == "panic":
-        sx, sy = r * 0.62, -r * 0.42 + (math.sin(t * 9) * r * 0.04)
+        sx, sy = r * 0.62, -r * 0.42 + (math.sin(t * 9) * r * 0.05)
         sw = path(("M", sx, sy - r * 0.14), ("Q", sx + r * 0.11, sy + r * 0.04, sx, sy + r * 0.10), ("Q", sx - r * 0.11, sy + r * 0.04, sx, sy - r * 0.14), ("Z",))
         shape(c, sw, "#7CE8FF", max(3, r * 0.035))
     elif mood == "angry":
-        vx, vy = r * 0.58, -r * 0.56
-        vr = r * 0.11
+        pulse = 1.0 + 0.14 * math.sin(t * 14)
+        vx, vy, vr = r * 0.58, -r * 0.56, r * 0.11 * pulse
         for a0, a1 in ((-1.0, -0.2), (0.2, 1.0)):
             c.drawArc(skia.Rect.MakeLTRB(vx - vr, vy - vr, vx + vr, vy + vr), a0 * 90, (a1 - a0) * 90, False, line("#FF3B30", max(4, r * 0.045)))
             c.drawArc(skia.Rect.MakeLTRB(vx - vr, vy - vr, vx + vr, vy + vr), a0 * 90 + 180, (a1 - a0) * 90, False, line("#FF3B30", max(4, r * 0.045)))

@@ -1,9 +1,10 @@
-"""Voices (Gemini TTS for expressive human Hindi/English + Edge Neural/Kokoro fallbacks), timeline, SFX and space ambience."""
-import asyncio, base64, hashlib, json, os, subprocess, urllib.request
+"""Voices (Gemini 3.8 Flash TTS with Voice Design + speech_metadata.style), timeline, SFX and space ambience."""
+import asyncio, base64, hashlib, json, subprocess, urllib.request
 import numpy as np, soundfile as sf
 from .common import MODELS, cast, channel, die, env, ffmpeg
 
 SR = 48000
+GEMINI_TTS_MODEL = "gemini-3.8-flash-tts"
 BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 FILES = ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin")
 _k = None
@@ -38,6 +39,144 @@ def style(spec):
     return out
 
 
+# ---------- gentle vocal processing (NO per-line loudness flattening) ----------
+def _voice_polish(a):
+    """Soft compression + subtle ~3 kHz presence/clarity lift while keeping shout vs whisper dynamics intact."""
+    a = np.asarray(a, dtype=np.float32)
+    if len(a) < 16:
+        return a
+    # Gentle soft-knee compression (preserves dynamic range between whisper and shout)
+    thresh = 0.28
+    mag = np.abs(a)
+    over = mag > thresh
+    comp = a.copy()
+    comp[over] = np.sign(a[over]) * (thresh + (mag[over] - thresh) / 2.2)
+    # Subtle ~3 kHz clarity boost via simple 2-band difference filter
+    # Bandpass approximation around 2-4 kHz at 48 kHz SR
+    k_lo = np.ones(15, dtype=np.float32) / 15.0   # ~3.2 kHz low-pass cutoff
+    k_hi = np.ones(5, dtype=np.float32) / 5.0     # ~9.6 kHz low-pass cutoff
+    band = np.convolve(comp, k_hi, "same") - np.convolve(comp, k_lo, "same")
+    out = comp + 0.22 * band
+    return np.clip(out, -0.98, 0.98).astype(np.float32)
+
+
+def _trim_edges(a, thresh=0.004, pad_in=480, pad_out=1200):
+    loud = np.where(np.abs(a) > thresh)[0]
+    if len(loud):
+        return a[max(0, loud[0] - pad_in): loud[-1] + pad_out]
+    return a
+
+
+def _resample_24k_to_48k(pcm_24k):
+    n = int(len(pcm_24k) * SR / 24000)
+    return np.interp(np.linspace(0, len(pcm_24k) - 1, n), np.arange(len(pcm_24k)), pcm_24k).astype(np.float32)
+
+
+def _extract_audio_bytes(data):
+    """Extract raw audio bytes + mime type from Interactions API (outputs/steps) or generateContent response."""
+    def _walk(node):
+        if isinstance(node, dict):
+            if node.get("type") == "audio" and node.get("data"):
+                return base64.b64decode(node["data"]), node.get("mime_type") or node.get("mimeType") or "audio/l16"
+            inl = node.get("inlineData") or node.get("inline_data")
+            if isinstance(inl, dict) and inl.get("data"):
+                return base64.b64decode(inl["data"]), inl.get("mimeType") or inl.get("mime_type") or "audio/l16"
+            for val in node.values():
+                hit = _walk(val)
+                if hit:
+                    return hit
+        elif isinstance(node, list):
+            for item in node:
+                hit = _walk(item)
+                if hit:
+                    return hit
+        return None
+
+    found = _walk(data)
+    if found:
+        return found
+    raise RuntimeError(f"No audio payload found in Gemini response keys: {list(data.keys())}")
+
+
+def _decode_audio(raw, mime, tmp_path):
+    if "wav" in mime.lower() or raw[:4] == b"RIFF":
+        tmp_path.write_bytes(raw)
+        a, sr = sf.read(tmp_path, dtype="float32")
+        try:
+            tmp_path.unlink()
+        except OSError:
+            pass
+        if a.ndim > 1:
+            a = a.mean(axis=1)
+        if sr != SR:
+            n = int(len(a) * SR / sr)
+            a = np.interp(np.linspace(0, len(a) - 1, n), np.arange(len(a)), a).astype(np.float32)
+        return a
+    # Raw 16-bit PCM (24 kHz mono)
+    pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    return _resample_24k_to_48k(pcm)
+
+
+# ---------- Gemini 3.8 Voice Design ----------
+def design_voice(description, display_name, language_code="hi-IN", model=GEMINI_TTS_MODEL):
+    """Create a persistent custom voice via Gemini Voices API (type='prompted', store=True)."""
+    import requests
+    key = env("GEMINI_API_KEY", required=True)
+    url = "https://generativelanguage.googleapis.com/v1beta/voices"
+    payload = {
+        "store": True,
+        "voice": {
+            "model": model,
+            "type": "prompted",
+            "display_name": display_name,
+            "language_code": language_code,
+            "prompted": {"input": description},
+        },
+    }
+    r = requests.post(url, params={"key": key}, json=payload, timeout=90)
+    if r.status_code >= 400:
+        raise RuntimeError(f"Voices API error {r.status_code}: {r.text[:600]}")
+    return r.json()
+
+
+def _speak_gemini38(text, voice_id, style_text, out_wav, model=GEMINI_TTS_MODEL):
+    """Generate expressive TTS via gemini-3.8-flash-tts using speech_metadata.style strictly separated from text."""
+    import requests
+    key = env("GEMINI_API_KEY", required=True)
+    url = "https://generativelanguage.googleapis.com/v1beta/interactions"
+    annotations = [{"type": "speech_metadata", "style": style_text}] if style_text else []
+    payload = {
+        "model": model,
+        "input": [
+            {
+                "type": "user_input",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": text,
+                        **({"annotations": annotations} if annotations else {}),
+                    }
+                ],
+            }
+        ],
+        "response_format": {"type": "audio", "mime_type": "audio/l16", "sample_rate": 24000},
+        "generation_config": {"speech_config": [{"voice": voice_id}]},
+    }
+    r = requests.post(url, params={"key": key}, json=payload, timeout=90)
+    if r.status_code >= 400:
+        raise RuntimeError(f"Gemini 3.8 TTS error {r.status_code}: {r.text[:600]}")
+    raw, mime = _extract_audio_bytes(r.json())
+    a = _decode_audio(raw, mime, out_wav.with_suffix(".tmp.wav"))
+    a = _voice_polish(_trim_edges(a))
+    sf.write(out_wav, a, SR)
+
+
+def speak_custom(text, voice_id, style_text, out_wav, model=GEMINI_TTS_MODEL):
+    """Direct audition helper — fails loudly on error, never falls back silently."""
+    _speak_gemini38(text, voice_id, style_text, out_wav, model=model)
+    return sf.read(out_wav, dtype="float32")[0]
+
+
 def _speak_edge(text, voice_name, rate, pitch, out_wav):
     import edge_tts
     mp3 = out_wav.with_suffix(".mp3")
@@ -53,104 +192,57 @@ def _speak_edge(text, voice_name, rate, pitch, out_wav):
     except OSError:
         pass
     a, _ = sf.read(out_wav, dtype="float32")
-    loud = np.where(np.abs(a) > 0.008)[0]
-    if len(loud):
-        a = a[max(0, loud[0] - 960): loud[-1] + 2400]
-    rms = np.sqrt(np.mean(a ** 2)) + 1e-9
-    a = np.clip(a * (0.12 / rms), -0.95, 0.95)
-    sf.write(out_wav, a.astype(np.float32), SR)
+    a = _voice_polish(_trim_edges(a))
+    sf.write(out_wav, a, SR)
 
 
-def _speak_gemini(text, voice_name, style_prompt, mood, out_wav):
-    """Expressive human TTS via Google AI Studio (Gemini 2.5 Flash Preview TTS). Uses GEMINI_API_KEY from .env."""
-    import requests
-    key = env("GEMINI_API_KEY", required=False)
-    if not key:
-        raise RuntimeError("GEMINI_API_KEY not set")
-    mood_hint = f" Current emotion/mood: {mood}." if mood else ""
-    prompt = f"{style_prompt}{mood_hint} Say ONLY the following line with natural human expression, breathing, and emotion:\n{text}"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={key}"
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {
-                    "prebuiltVoiceConfig": {"voiceName": voice_name}
-                }
-            },
-        },
-    }
-    resp = requests.post(url, json=payload, timeout=60)
-    resp.raise_for_status()
-    data = resp.json()
-    b64 = data["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
-    pcm = np.frombuffer(base64.b64decode(b64), dtype=np.int16).astype(np.float32) / 32768.0
-    # Gemini TTS returns 24 kHz mono PCM -> resample cleanly to 48 kHz
-    n = int(len(pcm) * SR / 24000)
-    a = np.interp(np.linspace(0, len(pcm) - 1, n), np.arange(len(pcm)), pcm)
-    loud = np.where(np.abs(a) > 0.008)[0]
-    if len(loud):
-        a = a[max(0, loud[0] - 960): loud[-1] + 2400]
-    rms = np.sqrt(np.mean(a ** 2)) + 1e-9
-    a = np.clip(a * (0.12 / rms), -0.95, 0.95)
-    sf.write(out_wav, a.astype(np.float32), SR)
-
-
-def speak(text, who, lang, cache, mood=None):
-    """One line -> mono float array at 48 kHz. Priority: Gemini TTS (if key set) -> Edge Neural (Hindi) -> Kokoro (offline)."""
+def speak(text, who, lang, cache, mood=None, style_override=None, strict=False):
+    """One line -> mono float array at 48 kHz. NO per-line loudness flattening; final mix hits -14 LUFS."""
     v = cast()[who]["voice"]
-    # 1. Best natural expressive human acting: Gemini TTS
-    gem_v = v.get("gemini")
-    if gem_v and env("GEMINI_API_KEY", required=False):
-        style_p = v.get("style_hi", "Speak in natural expressive Hindi.") if lang == "hi" else v.get("style_en", "Speak in natural expressive English.")
-        key = hashlib.sha1(json.dumps(["gemini", text, gem_v, style_p, mood, lang]).encode()).hexdigest()[:16]
+    model = v.get("model", GEMINI_TTS_MODEL)
+    voice_id = v.get("voice_id") or v.get("gemini")
+    style_text = style_override or (f"{mood}, natural conversational Hindi" if mood else "")
+    if voice_id and env("GEMINI_API_KEY", required=False):
+        key = hashlib.sha1(json.dumps(["g38", model, text, voice_id, style_text, lang]).encode()).hexdigest()[:16]
         p = cache / f"{who}_{key}.wav"
         if not p.exists():
             try:
-                _speak_gemini(text, gem_v, style_p, mood, p)
+                _speak_gemini38(text, voice_id, style_text, p, model=model)
                 return sf.read(p, dtype="float32")[0]
             except Exception as e:
-                print(f"[voice] Gemini TTS failed for {who} ({e}); falling back")
+                if strict:
+                    raise
+                print(f"[voice] Gemini 3.8 TTS failed for {who} ({e})")
+                raise RuntimeError(f"Gemini TTS failed for {who}: {e}") from e
         else:
             return sf.read(p, dtype="float32")[0]
 
-    # 2. Free online Hindi fallback: Edge Neural
+    # Offline fallback only if no GEMINI_API_KEY is configured
+    if strict:
+        raise RuntimeError(f"GEMINI_API_KEY missing or voice_id not set for {who}")
     edge_v = v.get("hi_edge") if lang == "hi" else v.get("en_edge")
-    edge_r = v.get("hi_rate", "+0%") if lang == "hi" else v.get("en_rate", "+0%")
-    edge_p = v.get("hi_pitch", "+0Hz") if lang == "hi" else v.get("en_pitch", "+0Hz")
     if edge_v:
-        key = hashlib.sha1(json.dumps(["edge", text, edge_v, edge_r, edge_p, lang]).encode()).hexdigest()[:16]
+        key = hashlib.sha1(json.dumps(["edge", text, edge_v, v.get("hi_rate", "+0%"), "+0Hz", lang]).encode()).hexdigest()[:16]
         p = cache / f"{who}_{key}.wav"
         if not p.exists():
-            last_err = None
-            for attempt in range(2):
-                try:
-                    _speak_edge(text, edge_v, edge_r, edge_p, p)
-                    return sf.read(p, dtype="float32")[0]
-                except Exception as e:
-                    last_err = e
-            print(f"[voice] edge-tts unavailable for {who} ({last_err}); falling back to Kokoro")
-        else:
-            return sf.read(p, dtype="float32")[0]
+            _speak_edge(text, edge_v, v.get("hi_rate", "+0%"), "+0Hz", p)
+        return sf.read(p, dtype="float32")[0]
 
-    spec, speed, pitch = v.get("hi", v["en"]) if lang == "hi" else v["en"], v.get("speed", 1.0), v.get("pitch", 1.0)
-    key = hashlib.sha1(json.dumps([text, spec, speed, pitch, lang]).encode()).hexdigest()[:16]
+    spec, speed = v.get("hi", v["en"]) if lang == "hi" else v["en"], v.get("speed", 1.0)
+    key = hashlib.sha1(json.dumps([text, spec, speed, lang]).encode()).hexdigest()[:16]
     p = cache / f"{who}_{key}.wav"
     if not p.exists():
-        a, sr = engine().create(text, voice=style(spec), speed=min(2.0, max(0.5, speed / pitch)), lang="hi" if lang == "hi" else "en-us")
-        n = int(len(a) / pitch * SR / sr)          # raise pitch, keep pace
+        a, sr = engine().create(text, voice=style(spec), speed=min(2.0, max(0.5, speed)), lang="hi" if lang == "hi" else "en-us")
+        n = int(len(a) * SR / sr)          # NO pitch shifting!
         a = np.interp(np.linspace(0, len(a) - 1, n), np.arange(len(a)), a)
-        loud = np.where(np.abs(a) > 0.01)[0]
-        a = a[max(0, loud[0] - 960): loud[-1] + 2400] if len(loud) else a
-        rms = np.sqrt(np.mean(a ** 2)) + 1e-9
-        a = np.clip(a * (0.12 / rms) * v.get("gain", 1.0), -0.95, 0.95)
-        sf.write(p, a.astype(np.float32), SR)
+        a = _voice_polish(_trim_edges(a))
+        sf.write(p, a, SR)
     return sf.read(p, dtype="float32")[0]
 
 
 # ---------- original synthesised sound effects (no copyright claims) ----------
-def _t(d): return np.arange(int(d * SR)) / SR
+def _t(d):
+    return np.arange(int(d * SR)) / SR
 
 
 def sfx(name):
@@ -191,42 +283,40 @@ SFX = ("pop", "ding", "whoosh", "boing", "thud", "gasp", "sad", "rumble", "boom"
 
 
 def music(dur, seed=1):
-    """Original deep-space ambient bed with subtle pulsing synth & shimmer (no copyright claims)."""
+    """Original deep-space ambient bed softly sitting under dialogue (no copyright claims)."""
     r = np.random.default_rng(seed)
     n = int(dur * SR) + SR
     t = np.arange(n, dtype=np.float32) / SR
     root = 55.0 * (2.0 ** (int(r.integers(-2, 4)) / 12.0))
-    # Warm low cosmic drone pad
     lfo1 = 0.55 + 0.45 * np.sin(2 * np.pi * 0.08 * t + float(r.random() * 6.28))
     lfo2 = 0.55 + 0.45 * np.sin(2 * np.pi * 0.13 * t + float(r.random() * 6.28))
     drone = (
-        0.16 * np.sin(2 * np.pi * root * t)
-        + 0.10 * np.sin(2 * np.pi * root * 1.5 * t) * lfo1
-        + 0.06 * np.sin(2 * np.pi * root * 2.01 * t) * lfo2
-        + 0.04 * np.sin(2 * np.pi * root * 3.0 * t) * lfo1
+        0.13 * np.sin(2 * np.pi * root * t)
+        + 0.08 * np.sin(2 * np.pi * root * 1.5 * t) * lfo1
+        + 0.05 * np.sin(2 * np.pi * root * 2.01 * t) * lfo2
+        + 0.03 * np.sin(2 * np.pi * root * 3.0 * t) * lfo1
     )
-    # Soft filtered space wind texture
     noise = r.normal(size=n).astype(np.float32)
     wind = np.convolve(noise, np.ones(600, dtype=np.float32) / 600.0, "same")
-    wind *= 0.22 * (0.6 + 0.4 * np.sin(2 * np.pi * 0.06 * t))
+    wind *= 0.16 * (0.6 + 0.4 * np.sin(2 * np.pi * 0.06 * t))
     out = (drone + wind).astype(np.float32)
-    # Sparse gentle cosmic shimmer notes
     step = 1.6
     nt = _t(1.4).astype(np.float32)
     scale = [0, 3, 7, 10, 12, 15]
     for i in range(int(dur / step)):
-        if r.random() < 0.55:
+        if r.random() < 0.6:
             continue
         f = root * 8.0 * (2.0 ** (int(r.choice(scale)) / 12.0))
         s = int(i * step * SR)
         bell = (np.sin(2 * np.pi * f * nt) + 0.3 * np.sin(4 * np.pi * f * nt)) * np.exp(-nt * 2.2)
         end = min(len(out), s + len(bell))
-        out[s:end] += 0.075 * bell[:end - s]
+        out[s:end] += 0.055 * bell[:end - s]
     return out[: int(dur * SR)]
 
 
 def timeline(ep, d, only=None):
-    """Speak every line, place it in time and mix the sound. Returns (beats, scenes, duration, mix)."""
+    """Speak every line with dynamic gap/overlap timing (negative pause = interrupt overlap).
+    No per-line loudness flattening; final mix is normalized to -14 LUFS in ffmpeg."""
     lang = ep.get("language") or channel().get("language", "en")
     cache = d / "build" / "voice"
     cache.mkdir(parents=True, exist_ok=True)
@@ -238,17 +328,21 @@ def timeline(ep, d, only=None):
         now += .12
         for b in sc["beats"]:
             b = dict(b)
-            now += float(b.get("pause", 0))
+            # Support negative pause / overlap (e.g. overlap: 0.15 or pause: -0.15)
+            gap = float(b.get("pause", -float(b.get("overlap", 0))))
+            now = max(0.0, now + gap)
             if b.get("say"):
-                a = speak(b["say"], b["who"], lang, cache, b.get("mood"))
-                clips.append((now, a)); dur = len(a) / SR
+                a = speak(b["say"], b["who"], lang, cache, mood=b.get("mood"), style_override=b.get("style"))
+                clips.append((now, a))
+                dur = len(a) / SR
             else:
                 a, dur = None, float(b.get("hold", 1.0))
             b.update(t0=now, t1=now + dur, scene=sc["id"], wav=a)
             for s in ([b["sfx"]] if isinstance(b.get("sfx"), str) else b.get("sfx", [])):
                 clips.append((max(0, now - .05), sfx(s)))
             beats.append(b)
-            now += dur + float(b.get("after", .16))
+            # Tight default gap (0.08s) so dialogue feels snappy; scripts can add pause: 0.4-0.7 before jokes
+            now += dur + float(b.get("after", .08))
         now += .15
         scenes.append(dict(sc, t0=s0, t1=now))
     now += .5
@@ -256,12 +350,20 @@ def timeline(ep, d, only=None):
         scenes[-1]["t1"] = now
     mix = np.zeros(int(now * SR) + SR, np.float32)
     for at, a in clips:
-        i = int(at * SR); a = a[: len(mix) - i]; mix[i:i + len(a)] += a
+        i = int(at * SR)
+        a = a[: len(mix) - i]
+        mix[i:i + len(a)] += a
+    # Sidechain-style music ducking so music stays comfortably below dialogue
     speech = np.convolve(np.abs(mix[::480]), np.ones(40) / 40, "same")
-    duck = 1 - .6 * np.clip(np.interp(np.arange(len(mix)), np.arange(len(speech)) * 480, speech) / .05, 0, 1)
+    duck = 1 - .72 * np.clip(np.interp(np.arange(len(mix)), np.arange(len(speech)) * 480, speech) / .04, 0, 1)
     seed = int(hashlib.sha1(ep["id"].encode()).hexdigest()[:6], 16)
-    m = music(len(mix) / SR, seed) * float(channel().get("music_level", .5))
+    m = music(len(mix) / SR, seed) * float(channel().get("music_level", .4))
     mix[: len(m)] += m * duck[: len(m)]
-    mix = np.tanh(mix[: int(now * SR)])
-    fade = int(.4 * SR); mix[-fade:] *= np.linspace(1, 0, fade)
+    # Gentle safety limiter only (actual -14 LUFS loudness happens once on final mix in ffmpeg)
+    peak = np.max(np.abs(mix)) + 1e-9
+    if peak > 0.96:
+        mix *= (0.96 / peak)
+    mix = mix[: int(now * SR)]
+    fade = int(.4 * SR)
+    mix[-fade:] *= np.linspace(1, 0, fade)
     return beats, scenes, now, mix

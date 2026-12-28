@@ -30,5 +30,11 @@
 ## Places (deep space sets)
 `space`, `orbit_space`, `sun_core`, `asteroid_belt`, `ice_edge`, `eclipse` (legacy `rooftop`, `apartment`, `lab` remain mapped safely for E000 compatibility).
 
-## Tone
+## Tone & Visual Energy Standard (Locked for Every Episode)
 High-stakes space drama mixed with sharp, natural comedy. Audience is 13+. Real verified science in every episode, zero copying of any competitor's characters, plots, names, art or audio.
+
+- **Editing & Camera:** Fast engaging cuts (alternating wide / medium / close-up — never two consecutive identical shots), gentle push-in on tense lines, quick whip-pan only on energetic transitions, snap-zoom + short shake only on shock reveals, comedy pause (`0.4–0.7s`) before punchlines, overlapping interruptions (`-0.12` to `-0.15s`).
+- **Planet Movement:** Continuous zero-G floating + tilt (unique speed/phase per planet, never frozen, never in sync). Surface textures scroll *inside* the sphere (face stays steady) in the scientifically accurate direction (e.g., Earth L→R, Jupiter fast L→R, Venus slow retrograde R→L). Big moves use anticipation → fast move → 8–12% overshoot → settle with volume-preserving squash & stretch.
+- **Acting:** Eye-look shifts 2–3 frames before body move, random blinking every 2–5s, eyebrow changes every line, 7-shape Hindi lip-sync (lips closed on म/ब/प), and listeners actively react 4–6 frames after jokes.
+- **Lighting & Parallax:** Always 4-layer parallax (far stars, low-contrast nebula, near stars, floating dust); directional sunlight from Sol with crescent shadow on the opposite side.
+- **Hindi Captions & Audio:** Always render Devanagari captions and on-screen Hindi text with HarfBuzz/`libass` (`Noto Sans Devanagari`) so every matra is razor-sharp. Keep vocal dynamics natural (no per-line loudness flattening; only final mix normalized to `-14 LUFS`, peak `< -1 dB`). Music stays ~8–10 dB below dialogue and cuts out on suspense lines.

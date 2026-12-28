@@ -9,3 +9,7 @@ episodes/*/build/
 episodes/*/*.mp4
 brand/voice_samples/
 brand/voice_samples_gemini/
+brand/voice_auditions/*.wav
+brand/voice_auditions/scene_parts/
+backups/
+episodes/T001-*/

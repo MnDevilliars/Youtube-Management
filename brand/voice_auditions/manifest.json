@@ -1,0 +1,79 @@
+{
+  "voices": {
+    "earth": {
+      "A": {
+        "id": "voice_1ecsng5tw2m9",
+        "desc": "Young Indian man in his early 20s, bright slightly high voice, fast slightly breathless pace, everyday Hindi accent, clear nimble timbre that can edge slightly tight under pressure."
+      },
+      "B": {
+        "id": "voice_x9yqlcf3u259",
+        "desc": "Young Indian man around 22, light tenor pitch, brisk energetic pacing, clear crisp articulation with subtle airy edge, natural everyday Hindi accent."
+      }
+    },
+    "sol": {
+      "A": {
+        "id": "voice_falz6dvsa6kf",
+        "desc": "Indian man in his early 50s, rich theatrical baritone, slow grand unhurried cadence, deep resonant chest tone, crisp Indian Hindi accent."
+      },
+      "B": {
+        "id": "voice_087e8t06zjql",
+        "desc": "Mature Indian man around 55, smooth velvet low-baritone, measured dramatic pacing, broad authoritative vocal projection, natural Indian Hindi accent."
+      }
+    },
+    "venus": {
+      "A": {
+        "id": "voice_x6ue8evxxpa8",
+        "desc": "Indian man in his early 30s, sharp slightly nasal mid-high edge, clipped fast phrasing, tight forward resonance, natural everyday Indian Hindi accent."
+      },
+      "B": {
+        "id": "voice_82sojmnm8csw",
+        "desc": "Indian man around 32, bright piercing tenor with slight rasp, crisp staccato delivery, brisk pace, natural Indian Hindi accent."
+      }
+    },
+    "jupiter": {
+      "A": {
+        "id": "voice_gdrk4wc8cu9v",
+        "desc": "Big Indian man in his 40s, very deep chesty bass-baritone boom, rounded smooth timbre, unhurried steady pace, natural Indian Hindi accent."
+      },
+      "B": {
+        "id": "voice_pbewsomrbjl3",
+        "desc": "Large-framed Indian man in his mid 40s, thick low resonant bass voice, soft full-bodied texture, relaxed deliberate pacing, natural Indian Hindi accent."
+      }
+    },
+    "neptune": {
+      "A": {
+        "id": "voice_yex0d75i5ic0",
+        "desc": "Indian woman in her early 30s, cool low alto voice, crisp precise articulation, clean smooth timbre, measured pace, natural Indian Hindi accent."
+      },
+      "B": {
+        "id": "voice_l24qwzw1v49m",
+        "desc": "Indian woman around 34, deep velvety contralto, sharp clear diction, restrained steady delivery, natural Indian Hindi accent."
+      }
+    },
+    "pluto": {
+      "A": {
+        "id": "voice_nh2xiq6txc1i",
+        "desc": "Very small-sounding young adult Indian woman, thin soft high-pitched voice, light airy texture, gentle delicate pacing, natural Indian Hindi accent."
+      },
+      "B": {
+        "id": "voice_ikid1u4ditm6",
+        "desc": "Tiny-sounding young adult Indian woman in her early 20s, delicate high soprano, soft breathy timbre, careful measured phrasing, natural Indian Hindi accent."
+      }
+    },
+    "abyss": {
+      "A": {
+        "id": "voice_1iugrxy5oanw",
+        "desc": "Ageless Indian man, extremely low gravelly whisper-like bass, heavy dry vocal fry texture, very slow pacing, natural Indian Hindi accent."
+      },
+      "B": {
+        "id": "voice_xoghvbnc3tvf",
+        "desc": "Ancient-sounding Indian man, cavernous ultra-low sub-bass voice with subtle raspy edge, sparse slow cadence, dark hollow timbre, natural Indian Hindi accent."
+      }
+    }
+  },
+  "clips": {
+    "earth_A": "/home/md-noorain/Youtube Management/brand/voice_auditions/earth_A_all3.wav",
+    "earth_B": "/home/md-noorain/Youtube Management/brand/voice_auditions/earth_B_all3.wav"
+  },
+  "errors": []
+}
