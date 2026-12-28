@@ -1,0 +1,41 @@
+id: E000
+demo: true            # sample only: the publisher refuses to upload it
+title: "Earth Is Closest to the Sun Right Now. So Why Is It Freezing?"
+description: |
+  Every January Earth is about 3 million miles closer to the Sun than in July, and the north still freezes. The tenants of Orbit House find out why.
+tags: [space, earth, sun, seasons, science, animation]
+viewer_question: If we are closer to the Sun in January, why is it winter?
+answer_in_one_line: Seasons come from Earth's 23.4 degree tilt, not from its distance to the Sun.
+sources:
+  - {claim: "Earth is about 91.4 million miles from the Sun in early January and 94.5 million in early July", url: "https://spaceplace.nasa.gov/seasons/en/"}
+  - {claim: "The tilt of 23.4 degrees causes the seasons; the north leans away from the Sun in its winter", url: "https://spaceplace.nasa.gov/seasons/en/"}
+thumbnail:
+  bg: rooftop
+  text: ["CLOSER", "= COLDER?!"]
+  cast:
+    - {who: sol, x: 0.86, scale: 1.12, mood: smug, mouth: 0, do: hips}
+    - {who: blu, x: 0.56, y: 1.2, scale: 1.25, mood: panic, mouth: 0.9, do: hands_up}
+shorts:
+  - {name: a, scenes: [hook], title: "Closer to the Sun = COLDER?"}
+scenes:
+  - id: hook
+    bg: rooftop
+    cast: {blu: {x: 480}, pip: {x: 730}, rusty: {x: 1010}, sol: {x: 1370}, fax: {x: 240}}
+    beats:
+      - {who: blu, say: "Madam Sol! We are three million miles closer to you, and my plants are freezing!", mood: panic, do: hands_up, cam: medium, sfx: gasp, react: {pip: smug}}
+      - {who: sol, say: "Closer? I know, darling. It happens every January.", mood: smug, do: hips, cam: medium}
+      - {who: rusty, say: "So, closer to the heater means colder? Who built this place?", mood: confused, do: shrug, sfx: boing}
+      - {who: fax, say: "Fact check! In January, the Sun is ninety one million miles away. In July, ninety four.", mood: happy, do: point, sfx: ding, show: {type: orbit, title: "Earth to Sun", near: "91.4M miles", near_label: "January", far: "94.5M miles", far_label: "July"}}
+      - {who: pip, say: "So summer happens when we are farther away. Cool. That's broken.", mood: smug, cam: close}
+  - id: tilt
+    bg: apartment
+    cast: {sol: {x: 400}, blu: {x: 780}, pip: {x: 1010}, jo: {x: 1430}, fax: {x: 1740}}
+    beats:
+      - {who: sol, say: "It is not the distance, sweetie. It is how you lean.", mood: smug, do: point, cam: medium}
+      - {who: blu, say: "How I what?", mood: confused, cam: close, sfx: pop}
+      - {who: fax, say: "Earth leans twenty three point four degrees. In January, the north leans away. Slanted sunlight, short days, cold plants.", mood: calm, sfx: ding, show: {type: tilt, title: "January", top: "North: winter", bottom: "South: summer", angle: "23.4°", north: away}}
+      - {who: jo, say: "So my cousin in Australia is at the beach right now?", mood: shout, do: hands_up, sfx: thud, react: {pip: panic, blu: panic}}
+      - {who: pip, say: "Correct. Same planet. Same day. Different lean.", mood: smug, cam: medium}
+      - {who: blu, say: "Then I will just stand up straight!", mood: happy, do: hands_up}
+      - {who: sol, say: "Please don't. If you do that, there are no seasons. Ever again.", mood: angry, do: hips, cam: close, after: 0.5}
+      - {who: blu, say: "Define, ever.", mood: panic, cam: close, sfx: sad, after: 0.8}

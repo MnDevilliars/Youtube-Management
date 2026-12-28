@@ -1,0 +1,11 @@
+# Used only for public numbers (titles, lengths, views). Never for characters, scripts, art or audio.
+region: US
+channels:                           # add or remove handles freely
+  - "@solarballs_india"
+  - "@SolarBalls"
+  - "@kurzgesagt"
+  - "@MinuteEarth"
+searches:
+  - "what if earth"
+  - "space explained animation"
+  - "solar system facts animated"

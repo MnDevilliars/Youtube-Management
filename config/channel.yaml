@@ -1,0 +1,27 @@
+# The owner may edit this file. The agent may only suggest changes to it.
+channel_name: "Orbit House"        # working title: check it is free on YouTube, Instagram and Facebook first
+language: hi                        # en, or hi (lines in Devanagari in `say`, Hinglish in `caption`)
+fps: 24
+width: 1920
+height: 1080
+music_level: 0.5
+
+publishing:
+  mode: review                      # review = uploads stay PRIVATE until the owner approves. auto = publishes after QC passes.
+  max_long_per_week: 1
+  max_shorts_per_week: 2
+  min_hours_between_uploads: 20
+  youtube: true
+  instagram: false                  # turn on after the Meta keys work
+  facebook: false
+  category_id: "27"                 # 27 = Education
+  altered_or_synthetic: true        # AI voices are used
+  made_for_kids: false              # Legal declaration. Read "Kids ya general audience" in START-HERE.md
+
+quality:
+  long_seconds: [240, 720]
+  short_seconds: [20, 59]
+  max_words_per_line: 32
+  min_sources: 2
+  max_title_chars: 70
+  title_similarity_limit: 0.6       # blocks titles too close to a competitor's

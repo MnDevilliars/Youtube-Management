@@ -1,0 +1,290 @@
+# LOCKED FILE. Looks, textures, expressions, genders, aggression and voices live here so every episode matches.
+# Original Orbit House Solar System Cast. Approved by owner.
+# voice: a Kokoro voice, or a blend such as "am_puck*0.6+am_fenrir*0.4"
+characters:
+  sol:
+    name: Sol
+    stands_for: Sun
+    gender: male
+    aggression: 8
+    radius: 175
+    height: 360
+    width: 360
+    texture: sun
+    color: "#F99B1D"
+    belly: "#FFE066"
+    face: "#FFF5D6"
+    accent: "#E04319"
+    glow: "#FF9F1C"
+    default_mood: smug
+    voice: {en: "bm_daniel*0.6+am_onyx*0.4", hi: hm_omega, hi_edge: "hi-IN-MadhurNeural", hi_rate: "-4%", hi_pitch: "-8Hz", gemini: "Orus", style_hi: "Speak in natural conversational Hindi like a commanding, confident, slightly theatrical royal king in an animated space comedy.", speed: 0.98, pitch: 0.94, gain: 1.05}
+    personality: Commanding, radiant king of the Solar System. Calmly threatening when anyone steps out of orbit.
+    speech: Deep, confident, theatrical. Calls planets "chhote" or "little rock".
+    never: Never panics over small problems.
+  merc:
+    name: Merc
+    stands_for: Mercury
+    gender: male
+    aggression: 9
+    radius: 82
+    height: 175
+    width: 175
+    texture: mercury
+    color: "#8D8B8E"
+    belly: "#BDBBC0"
+    face: "#E8E6E9"
+    accent: "#5C5A60"
+    glow: "#B8B5BA"
+    default_mood: shout
+    voice: {en: "am_puck*0.6+am_liam*0.4", hi: hm_psi, hi_edge: "hi-IN-MadhurNeural", hi_rate: "+16%", hi_pitch: "+6Hz", gemini: "Fenrir", style_hi: "Speak in fast, energetic, impatient natural Hindi like a hyper speedster guy who is always stressed.", speed: 1.18, pitch: 1.18}
+    personality: Hyperactive, impatient speedster. Always stressed from being closest to the Sun.
+    speech: Rapid, blunt, short sentences. Always in a hurry.
+    never: Never stays calm for long.
+  venus:
+    name: Venus
+    stands_for: Venus
+    gender: male
+    aggression: 9
+    radius: 112
+    height: 235
+    width: 235
+    texture: venus
+    color: "#E3A857"
+    belly: "#F5D28B"
+    face: "#FFF0CC"
+    accent: "#B86E2E"
+    glow: "#F0B95A"
+    default_mood: angry
+    voice: {en: "am_michael*0.5+am_eric*0.5", hi: hm_omega, hi_edge: "hi-IN-MadhurNeural", hi_rate: "+6%", hi_pitch: "+0Hz", gemini: "Alnilam", style_hi: "Speak in sharp, fiery, sarcastic natural Hindi like a jealous hot-headed rival guy.", speed: 1.06, pitch: 0.96}
+    personality: Fiery, dramatic hothead with toxic heat and a short fuse. Secretly jealous of Earth.
+    speech: Sharp, sarcastic, explosive when provoked.
+    never: Never admits Earth is cooler.
+  blu:
+    name: Earth
+    stands_for: Earth (Hero)
+    role: hero
+    gender: male
+    aggression: 4
+    radius: 122
+    height: 255
+    width: 255
+    texture: earth
+    color: "#2B88C9"
+    belly: "#4CB35A"
+    face: "#FFFFFF"
+    accent: "#6EE2FF"
+    glow: "#46D6FF"
+    default_mood: panic
+    voice: {en: "am_puck*0.5+am_liam*0.5", hi: hm_psi, hi_edge: "hi-IN-MadhurNeural", hi_rate: "+4%", hi_pitch: "+2Hz", gemini: "Puck", style_hi: "Speak in lively, expressive, warm natural Hindi like a relatable young male cartoon hero who cares deeply and reacts emotionally.", speed: 1.08, pitch: 1.06}
+    personality: Main hero of the series. Caring, brave when it counts, anxious about keeping life safe. Asks the exact questions viewers wonder about.
+    speech: Expressive, emotional, reactive. Stands up for humanity and his friends.
+    never: Never acts heartless toward life on his surface.
+  pip:
+    name: Moon
+    stands_for: Moon
+    gender: male
+    aggression: 3
+    radius: 66
+    height: 145
+    width: 145
+    texture: moon
+    color: "#AEB2BE"
+    belly: "#D7DAE4"
+    face: "#F2F4F8"
+    accent: "#727788"
+    glow: "#CBD2E8"
+    default_mood: smug
+    voice: {en: "am_puck", hi: hm_psi, hi_edge: "hi-IN-MadhurNeural", hi_rate: "+4%", hi_pitch: "+4Hz", gemini: "Umbriel", style_hi: "Speak in dry, deadpan, chill sarcastic natural Hindi like a witty best friend who never panics.", speed: 1.08, pitch: 1.18}
+    personality: Earth's dry, sarcastic best friend. Has orbited her for 4.5 billion years.
+    speech: Short deadpan one-liners. Never shouts unless truly doomed.
+    never: Never leaves Earth completely alone.
+  rusty:
+    name: Mars
+    stands_for: Mars
+    gender: male
+    aggression: 6
+    radius: 96
+    height: 205
+    width: 205
+    texture: mars
+    color: "#CC5432"
+    belly: "#E68A5C"
+    face: "#FFE2D1"
+    accent: "#8C3019"
+    glow: "#E86E46"
+    default_mood: confused
+    voice: {en: "am_michael*0.6+am_fenrir*0.4", hi: hm_omega, hi_edge: "hi-IN-MadhurNeural", hi_rate: "+2%", hi_pitch: "+0Hz", gemini: "Iapetus", style_hi: "Speak in stubborn, gritty, confident natural Hindi like a scrappy underdog guy trying to prove himself.", speed: 1.05, pitch: 0.98}
+    personality: Stubborn, overconfident fighter who dreams of having oceans and respect like Earth.
+    speech: Bold, practical, jumps to wrong conclusions fast.
+    never: Never stops trying to prove himself.
+  jo:
+    name: Jupiter
+    stands_for: Jupiter
+    gender: male
+    aggression: 5
+    radius: 158
+    height: 330
+    width: 330
+    texture: jupiter
+    color: "#CFA070"
+    belly: "#F0D7B4"
+    face: "#FFF0DC"
+    accent: "#A84A2F"
+    glow: "#E3B27E"
+    default_mood: happy
+    voice: {en: "am_onyx*0.6+am_fenrir*0.4", hi: hm_omega, hi_edge: "hi-IN-MadhurNeural", hi_rate: "-4%", hi_pitch: "-6Hz", gemini: "Charon", style_hi: "Speak in a deep, warm, booming, protective natural Hindi voice like a big-hearted gentle giant.", speed: 0.98, pitch: 0.85, gain: 1.12}
+    personality: Booming gentle giant and protector of the inner planets. Deflects incoming asteroids.
+    speech: Big, warm, protective energy. Turns serious fast when danger comes.
+    never: Never bullies smaller planets.
+  sat:
+    name: Saturn
+    stands_for: Saturn
+    gender: female
+    aggression: 2
+    radius: 132
+    height: 280
+    width: 340
+    texture: saturn
+    color: "#DFC082"
+    belly: "#F5E2B5"
+    face: "#FFF6E0"
+    accent: "#B89352"
+    glow: "#EED08E"
+    default_mood: smug
+    voice: {en: "bf_lily*0.6+bf_isabella*0.4", hi: hf_beta, hi_edge: "hi-IN-SwaraNeural", hi_rate: "-2%", hi_pitch: "-2Hz", gemini: "Aoede", style_hi: "Speak in smooth, classy, calm, effortlessly confident natural Hindi like unbothered royalty.", speed: 1.0, pitch: 0.98}
+    personality: Graceful, classy, unbothered royalty. Proud of her massive icy rings.
+    speech: Smooth, polite, lightly teasing.
+    never: Never gets messy in silly arguments.
+  ura:
+    name: Uranus
+    stands_for: Uranus
+    gender: male
+    aggression: 3
+    radius: 108
+    height: 230
+    width: 260
+    texture: uranus
+    color: "#6ED2DC"
+    belly: "#B6F0F5"
+    face: "#ECFCFD"
+    accent: "#409CA8"
+    glow: "#7AE4EE"
+    default_mood: calm
+    voice: {en: "bm_daniel*0.6+am_echo*0.4", hi: hm_psi, hi_edge: "hi-IN-MadhurNeural", hi_rate: "+0%", hi_pitch: "+2Hz", gemini: "Enceladus", style_hi: "Speak in relaxed, quirky, slightly weird curious natural Hindi.", speed: 1.02, pitch: 1.05}
+    personality: Sideways-tilted chill oddball. Makes weird, surprisingly smart observations.
+    speech: Relaxed, slightly awkward, dry curiosity.
+    never: Never pretends to be normal.
+  nep:
+    name: Neptune
+    stands_for: Neptune
+    gender: female
+    aggression: 7
+    radius: 112
+    height: 235
+    width: 235
+    texture: neptune
+    color: "#2D5BE0"
+    belly: "#6691FF"
+    face: "#E4ECFF"
+    accent: "#16308A"
+    glow: "#4374FF"
+    default_mood: angry
+    voice: {en: "af_kore*0.6+bf_emma*0.4", hi: hf_beta, hi_edge: "hi-IN-SwaraNeural", hi_rate: "-3%", hi_pitch: "-4Hz", gemini: "Kore", style_hi: "Speak in strong, intense, stormy, dramatic natural Hindi like a fierce female guardian of the cold outer edge.", speed: 0.98, pitch: 0.92, gain: 1.08}
+    personality: Moody, intense guardian of the cold outer edge. Storms rage whenever she gets upset.
+    speech: Firm, dramatic, fierce when angry, loyal inside.
+    never: Never backs down quietly.
+  fax:
+    name: Fax
+    stands_for: Orbit Probe
+    gender: neutral
+    aggression: 1
+    radius: 62
+    height: 150
+    width: 150
+    texture: probe
+    color: "#5B6B8C"
+    belly: "#9CB4D4"
+    face: "#DFFBF1"
+    accent: "#19C39C"
+    glow: "#19C39C"
+    default_mood: happy
+    voice: {en: "bm_george*0.5+bm_fable*0.5", hi: hm_psi, hi_edge: "hi-IN-MadhurNeural", hi_rate: "+10%", hi_pitch: "+2Hz", gemini: "Rasalgethi", style_hi: "Speak in crisp, cheerful, clear natural Hindi like a helpful playful science probe.", speed: 1.08, pitch: 1.1}
+    personality: Cheerful science probe that zips in with "Fact check!" and one verified number.
+    speech: Crisp, precise, one real fact at a time.
+    never: Never says anything that is not in the episode's sources list.
+  pluto:
+    name: Pluto
+    stands_for: Dwarf Planet
+    gender: female
+    aggression: 2
+    radius: 60
+    height: 135
+    width: 135
+    texture: pluto
+    color: "#C4A68D"
+    belly: "#EDE0D2"
+    face: "#FFF6EE"
+    accent: "#8C6B55"
+    glow: "#D9C3B0"
+    default_mood: sad
+    voice: {en: "af_bella*0.6+af_sky*0.4", hi: hf_alpha, hi_edge: "hi-IN-SwaraNeural", hi_rate: "+2%", hi_pitch: "+6Hz", gemini: "Leda", style_hi: "Speak in sweet, youthful, slightly emotional natural Hindi like a cute underdog girl who still wants to be accepted as a planet.", speed: 1.04, pitch: 1.12}
+    personality: Sweet, stubborn underdog who is STILL upset about losing full planet status.
+    speech: Emotional, heartfelt, loyal to the inner planets.
+    never: Never stops saying "I'm still a planet in my heart!"
+  ast:
+    name: Crumble
+    stands_for: Asteroid
+    gender: male
+    aggression: 8
+    radius: 74
+    height: 160
+    width: 170
+    texture: asteroid
+    color: "#6E635C"
+    belly: "#94887F"
+    face: "#E8E0DA"
+    accent: "#473E39"
+    glow: "#A88868"
+    default_mood: shout
+    voice: {en: "am_fenrir*0.6+am_eric*0.4", hi: hm_omega, hi_edge: "hi-IN-MadhurNeural", hi_rate: "+8%", hi_pitch: "-2Hz", gemini: "Algenib", style_hi: "Speak in rough, cocky, energetic natural Hindi like a reckless loud asteroid troublemaker.", speed: 1.12, pitch: 0.94}
+    personality: Cocky, reckless space rock who loves causing chaos near Earth until Jupiter blocks him.
+    speech: Loud, brash, loves crashing into stuff.
+    never: Never follows an orbit neatly.
+  comet:
+    name: Vega
+    stands_for: Comet
+    gender: female
+    aggression: 4
+    radius: 70
+    height: 155
+    width: 240
+    texture: comet
+    color: "#7CE8FF"
+    belly: "#D4FAFF"
+    face: "#FFFFFF"
+    accent: "#2899C9"
+    glow: "#5CE6FF"
+    default_mood: happy
+    voice: {en: "af_sky*0.6+af_jessica*0.4", hi: hf_alpha, hi_edge: "hi-IN-SwaraNeural", hi_rate: "+12%", hi_pitch: "+4Hz", gemini: "Zephyr", style_hi: "Speak in bright, sparkling, fast-paced excited natural Hindi like a cosmic traveler girl.", speed: 1.18, pitch: 1.14}
+    personality: Sparkling cosmic traveler who swoops past the Solar System dropping wild rumors.
+    speech: Fast, breathless, starry-eyed excitement.
+    never: Never slows down for long.
+  void:
+    name: Abyss
+    stands_for: Black Hole
+    gender: male
+    aggression: 10
+    radius: 122
+    height: 270
+    width: 340
+    texture: blackhole
+    color: "#090812"
+    belly: "#FF8C1A"
+    face: "#FFE8B8"
+    accent: "#FF5500"
+    glow: "#FF7700"
+    default_mood: smug
+    voice: {en: "am_onyx*0.7+am_adam*0.3", hi: hm_omega, hi_edge: "hi-IN-MadhurNeural", hi_rate: "-10%", hi_pitch: "-8Hz", gemini: "Gacrux", style_hi: "Speak in slow, chilling, deep, mysterious natural Hindi like a calm terrifying cosmic villain.", speed: 0.88, pitch: 0.72, gain: 1.15}
+    personality: Terrifying, calm, poetic cosmic villain. Gravity so strong even light cannot escape.
+    speech: Slow, echoing, chilling confidence. Rare guest for big high-stakes episodes.
+    never: Never panics or loses composure.
